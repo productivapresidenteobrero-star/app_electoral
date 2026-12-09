@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Control Electoral Comunal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 16px;
+      background: #f2f4f7;
+      color: #111827;
+    }
+    .topbar {
+      background: #1e3a5f;
+      color: #ffffff;
+      padding: 12px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .topbar .sub {
+      font-size: 13px;
+      color: #d1d5db;
+      margin-top: 4px;
+    }
+    .wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+    input, select, textarea {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px;
+      font-size: 18px;
+      border: 2px solid #9ca3af;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      background: #ffffff;
+    }
+    input:focus {
+      border-color: #1e3a5f;
+      outline: none;
+    }
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      padding: 12px;
+      cursor: pointer;
+      margin-bottom: 8px;
+      color: #ffffff;
+      background: #1e3a5f;
+    }
+    .btn:disabled {
+      opacity: 0.55;
+    }
+    .btn-verde { background: #1b7f37; }
+    .btn-ambar { background: #b45309; }
+    .btn-rojo { background: #b91c1c; }
+    .btn-sec { background: #4b5563; }
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .nav button {
+      flex: 1 1 46%;
+      min-height: 42px;
+      font-size: 14px;
+      font-weight: bold;
+      border: 1px solid #1e3a5f;
+      background: #ffffff;
+      color: #1e3a5f;
+      border-radius: 6px;
+      padding: 6px;
+    }
+    .nav button.activo {
+      background: #1e3a5f;
+      color: #ffffff;
+    }
+    .sem {
+      padding: 14px;
+      border-radius: 6px;
+      margin-top: 8px;
+      border-left: 8px solid #4b5563;
+      background: #f9fafb;
+    }
+    .sem-VERDE { border-left-color: #1b7f37; background: #ecfdf5; }
+    .sem-AMBAR { border-left-color: #b45309; background: #fffbeb; }
+    .sem-ROJO  { border-left-color: #b91c1c; background: #fef2f2; }
+    .sem h2 { margin: 0 0 6px 0; font-size: 18px; }
+    .sem p { margin: 0 0 10px 0; font-size: 15px; line-height: 1.4; }
+    .estado-msg {
+      padding: 10px;
+      border-radius: 6px;
+      background: #e5e7eb;
+      font-weight: bold;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .oculto { display: none; }
+    .fila-info {
+      padding: 8px 0;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Control Electoral Comunal</h1>
+    <div class="sub" id="infoHeader">Inicie sesión para comenzar</div>
+  </div>
+
+  <div class="wrap">
+    <!-- LOGIN -->
+    <div id="vistaLogin" class="card">
+      <label for="logCedula">Cédula del operador / vocero</label>
+      <input id="logCedula" type="tel" inputmode="numeric" placeholder="Ej: 20000001">
+
+      <label for="logPin">PIN personal</label>
+      <input id="logPin" type="password" inputmode="numeric" placeholder="****">
+
+      <button id="btnLogin" class="btn" onclick="hacerLogin()">Ingresar</button>
+      <div id="msgLogin" class="estado-msg oculto"></div>
+    </div>
+
+    <!-- APP PRINCIPAL -->
+    <div id="vistaApp" class="oculto">
+      <div class="nav" id="menuNav">
+        <button id="tabIngreso" class="activo" onclick="mostrarTab('Ingreso')">Control Ingreso</button>
+        <button id="tabEscrutinio" onclick="mostrarTab('Escrutinio')">Escrutinio</button>
+        <button id="tabParticipacion" class="oculto" onclick="mostrarTab('Participacion')">Participación</button>
+        <button id="tabAlertas" class="oculto" onclick="mostrarTab('Alertas')">Alertas</button>
+        <button id="tabAdmin" class="oculto" onclick="mostrarTab('Admin')">Comisión</button>
+        <button onclick="cerrarSesion()" style="border-color:#b91c1c;color:#b91c1c;">Salir</button>
+      </div>
+
+      <div id="msgGlobal" class="estado-msg oculto"></div>
+
+      <!-- TAB 1: CONTROL DE INGRESO -->
+      <div id="secIngreso" class="card">
+        <label for="cedElector">Cédula del elector</label>
+        <input id="cedElector" type="tel" inputmode="numeric" placeholder="Solo números">
+        <button id="btnConsultar" class="btn" onclick="consultarCedula()">Consultar Cédula</button>
+
+        <div id="boxSemaforo" class="oculto"></div>
+      </div>
+
+      <!-- TAB 2: ESCRUTINIO -->
+      <div id="secEscrutinio" class="card oculto">
+        <h3 style="margin-top:0;">Escrutinio de Mesa</h3>
+        <div id="adminMesaSelect" class="oculto">
+          <label for="escCentro">Centro</label>
+          <select id="escCentro">
+            <option value="U.E. Mauricio Encinoso">U.E. Mauricio Encinoso</option>
+            <option value="Escuela Suramérica">Escuela Suramérica</option>
+            <option value="Grupo Libertador">Grupo Libertador</option>
+          </select>
+          <label for="escMesa">Mesa</label>
+          <input id="escMesa" type="text" value="Mesa 1">
+        </div>
+        <div id="listaProyectosEsc"></div>
+        <label for="escNulos">Votos Nulos</label>
+        <input id="escNulos" type="tel" inputmode="numeric" value="0">
+        <label for="escNoMarcados">No Marcados</label>
+        <input id="escNoMarcados" type="tel" inputmode="numeric" value="0">
+        <div id="boxJustificacion" class="oculto">
+          <label for="escJustif">Justificación de descuadre (obligatoria)</label>
+          <textarea id="escJustif" rows="2"></textarea>
+        </div>
+        <button id="btnGuardarEsc" class="btn btn-verde" onclick="enviarEscrutinio()">Guardar Escrutinio</button>
+      </div>
+
+      <!-- TAB 3: PARTICIPACION -->
+      <div id="secParticipacion" class="card oculto">
+        <button class="btn" onclick="cargarParticipacion()">Actualizar Conteo</button>
+        <div id="resParticipacion">Pulse Actualizar para consultar.</div>
+      </div>
+
+      <!-- TAB 4: ALERTAS -->
+      <div id="secAlertas" class="card oculto">
+        <button class="btn" onclick="cargarAlertas()">Actualizar Alertas</button>
+        <div id="resAlertas">Pulse Actualizar para ver alertas recientes.</div>
+      </div>
+
+      <!-- TAB 5: COMISION / ADMIN -->
+      <div id="secAdmin" class="card oculto">
+        <label for="selEstadoProceso">Estado del proceso electoral</label>
+        <select id="selEstadoProceso">
+          <option value="Preparacion">Preparación</option>
+          <option value="Votacion">Votación (Abierta)</option>
+          <option value="Escrutinio">Escrutinio</option>
+          <option value="Cerrado">Cerrado</option>
+        </select>
+        <button class="btn btn-ambar" onclick="aplicarEstadoProceso()">Cambiar Estado</button>
+        <hr>
+        <button class="btn btn-verde" onclick="cargarTotalizacion()">Ver Totalización (3 Centros)</button>
+        <div id="resTotalizacion"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var sesion = null;
+    var proyectosLista = [];
+    var ultimaAlertaId = null;
+
+    function el(id) { return document.getElementById(id); }
+
+    function setCargando(btnId, ocupado, textoNormal) {
+      var b = el(btnId);
+      if (!b) return;
+      b.disabled = ocupado;
+      b.textContent = ocupado ? 'Procesando...' : textoNormal;
+    }
+
+    function mostrarMsg(idBox, texto) {
+      var box = el(idBox);
+      if (!texto) {
+        box.className = 'estado-msg oculto';
+        box.textContent = '';
+        return;
+      }
+      box.className = 'estado-msg';
+      box.textContent = texto;
+    }
+
+    function hacerLogin() {
+      var ced = el('logCedula').value;
+      var pin = el('logPin').value;
+      mostrarMsg('msgLogin', '');
+      setCargando('btnLogin', true, 'Ingresar');
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          setCargando('btnLogin', false, 'Ingresar');
+          if (!res || !res.ok) {
+            mostrarMsg('msgLogin', (res && res.msg) ? res.msg : 'Error de acceso.');
+            return;
+          }
+          sesion = res.usuario;
+          proyectosLista = res.proyectos || [];
+          el('logPin').value = '';
+          el('vistaLogin').className = 'card oculto';
+          el('vistaApp').className = '';
+          el('infoHeader').textContent = sesion.nombre + ' | ' + sesion.centro + ' (' + res.estadoProceso + ')';
+          configurarPermisos(res.estadoProceso);
+          construirCamposEscrutinio();
+        })
+        .withFailureHandler(function () {
+          setCargando('btnLogin', false, 'Ingresar');
+          mostrarMsg('msgLogin', 'Sin conexión. Verifique su internet e intente de nuevo.');
+        })
+        .autenticarUsuario(ced, pin);
+    }
+
+    function configurarPermisos(estadoProceso) {
+      var r = sesion.rol;
+      el('tabParticipacion').className = (r === 'Administrador' || r === 'Asistente' || r === 'Observador') ? '' : 'oculto';
+      el('tabAlertas').className = (r === 'Administrador' || r === 'Asistente') ? '' : 'oculto';
+      el('tabAdmin').className = (r === 'Administrador') ? '' : 'oculto';
+      el('adminMesaSelect').className = (r === 'Administrador') ? '' : 'oculto';
+      el('selEstadoProceso').value = estadoProceso;
+    }
+
+    function cerrarSesion() {
+      sesion = null;
+      el('vistaApp').className = 'oculto';
+      el('vistaLogin').className = 'card';
+      el('infoHeader').textContent = 'Inicie sesión para comenzar';
+      el('boxSemaforo').className = 'oculto';
+      mostrarMsg('msgGlobal', '');
+    }
+
+    function mostrarTab(nombre) {
+      var tabs = ['Ingreso', 'Escrutinio', 'Participacion', 'Alertas', 'Admin'];
+      for (var i = 0; i < tabs.length; i++) {
+        var t = tabs[i];
+        var sec = el('sec' + t);
+        var btn = el('tab' + t);
+        if (sec) sec.className = (t === nombre) ? 'card' : 'card oculto';
+        if (btn && btn.className.indexOf('oculto') === -1) {
+          btn.className = (t === nombre) ? 'activo' : '';
+        }
+      }
+      mostrarMsg('msgGlobal', '');
+    }
+
+    function consultarCedula() {
+      var ced = el('cedElector').value;
+      mostrarMsg('msgGlobal', '');
+      el('boxSemaforo').className = 'oculto';
+      setCargando('btnConsultar', true, 'Consultar Cédula');
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          setCargando('btnConsultar', false, 'Consultar Cédula');
+          if (!res || !res.ok) {
+            mostrarMsg('msgGlobal', (res && res.msg) ? res.msg : 'Error al consultar.');
+            return;
+          }
+          renderSemaforo(res);
+        })
+        .withFailureHandler(function () {
+          setCargando('btnConsultar', false, 'Consultar Cédula');
+          mostrarMsg('msgGlobal', 'Red lenta o caída. La cédula sigue escrita, pulse Consultar de nuevo.');
+        })
+        .consultarElector(sesion, ced);
+    }
+
+    function renderSemaforo(res) {
+      var box = el('boxSemaforo');
+      box.className = 'sem sem-' + res.color;
+      ultimaAlertaId = res.idAlerta || null;
+
+      var html = '<h2>' + res.titulo + '</h2><p>' + res.mensaje + '</p>';
+      if (res.puedeRegistrar) {
+        html += '<button id="btnRegAsist" class="btn btn-verde" onclick="confirmarAsistencia(\'' + res.cedula + '\')">Registrar Asistencia</button>';
+      } else if (ultimaAlertaId) {
+        html += '<button id="btnInsist" class="btn btn-rojo" onclick="marcarInsistencia()">Registrar Insistencia</button>';
+      }
+      box.innerHTML = html;
+    }
+
+    function confirmarAsistencia(cedula) {
+      setCargando('btnRegAsist', true, 'Registrar Asistencia');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            setCargando('btnRegAsist', false, 'Registrar Asistencia');
+            mostrarMsg('msgGlobal', (res && res.msg) ? res.msg : 'No se pudo registrar.');
+            return;
+          }
+          el('boxSemaforo').className = 'sem sem-VERDE';
+          el('boxSemaforo').innerHTML = '<h2>Asistencia Guardada</h2><p>' + res.msg + '</p>';
+          el('cedElector').value = '';
+          el('cedElector').focus();
+        })
+        .withFailureHandler(function () {
+          setCargando('btnRegAsist', false, 'Registrar Asistencia');
+          mostrarMsg('msgGlobal', 'Error de conexión al guardar. Reintente.');
+        })
+        .registrarAsistencia(sesion, cedula);
+    }
+
+    function marcarInsistencia() {
+      if (!ultimaAlertaId) return;
+      setCargando('btnInsist', true, 'Registrar Insistencia');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          setCargando('btnInsist', false, 'Insistencia Registrada');
+          el('btnInsist').disabled = true;
+          mostrarMsg('msgGlobal', res.msg);
+        })
+        .withFailureHandler(function () {
+          setCargando('btnInsist', false, 'Registrar Insistencia');
+          mostrarMsg('msgGlobal', 'Error de conexión al marcar insistencia.');
+        })
+        .registrarInsistencia(sesion, ultimaAlertaId);
+    }
+
+    function construirCamposEscrutinio() {
+      var cont = el('listaProyectosEsc');
+      var html = '';
+      for (var i = 0; i < proyectosLista.length; i++) {
+        var p = proyectosLista[i];
+        html += '<label for="proy_' + i + '">' + p.codigo + ': ' + p.nombre + '</label>';
+        html += '<input id="proy_' + i + '" type="tel" inputmode="numeric" value="0">';
+      }
+      cont.innerHTML = html;
+    }
+
+    function enviarEscrutinio() {
+      var votos = [];
+      for (var i = 0; i < proyectosLista.length; i++) {
+        votos.push({
+          nombre: proyectosLista[i].nombre,
+          cantidad: el('proy_' + i).value || '0'
+        });
+      }
+      var payload = {
+        centro: el('escCentro').value,
+        mesa: el('escMesa').value,
+        votos: votos,
+        nulos: el('escNulos').value || '0',
+        noMarcados: el('escNoMarcados').value || '0',
+        justificacion: el('escJustif').value || ''
+      };
+
+      setCargando('btnGuardarEsc', true, 'Guardar Escrutinio');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          setCargando('btnGuardarEsc', false, 'Guardar Escrutinio');
+          if (res && res.requiereJustificacion) {
+            el('boxJustificacion').className = '';
+          }
+          mostrarMsg('msgGlobal', res ? res.msg : 'Error al guardar.');
+        })
+        .withFailureHandler(function () {
+          setCargando('btnGuardarEsc', false, 'Guardar Escrutinio');
+          mostrarMsg('msgGlobal', 'Error de red al guardar escrutinio.');
+        })
+        .guardarEscrutinioMesa(sesion, payload);
+    }
+
+    function cargarParticipacion() {
+      el('resParticipacion').textContent = 'Consultando...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            el('resParticipacion').textContent = (res && res.msg) ? res.msg : 'Error.';
+            return;
+          }
+          var pct = res.totalCenso ? Math.round((res.totalVotantes * 1000) / res.totalCenso) / 10 : 0;
+          var html = '<div class="fila-info"><strong>Corte:</strong> ' + res.horaCorte + '</div>';
+          html += '<div class="fila-info"><strong>Total Comuna:</strong> ' + res.totalVotantes + ' / ' + res.totalCenso + ' (' + pct + '%)</div>';
+          for (var ctr in res.porCentro) {
+            var d = res.porCentro[ctr];
+            html += '<div class="fila-info">' + ctr + ': ' + d.votos + ' / ' + d.censo + '</div>';
+          }
+          el('resParticipacion').innerHTML = html;
+        })
+        .obtenerParticipacion(sesion);
+    }
+
+    function cargarAlertas() {
+      el('resAlertas').textContent = 'Consultando...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            el('resAlertas').textContent = (res && res.msg) ? res.msg : 'Error.';
+            return;
+          }
+          if (!res.alertas.length) {
+            el('resAlertas').textContent = 'Sin alertas registradas.';
+            return;
+          }
+          var html = '';
+          for (var i = 0; i < res.alertas.length; i++) {
+            var a = res.alertas[i];
+            html += '<div class="fila-info"><strong>' + a.tipo + '</strong> | CI ' + a.cedula + ' | ' + a.centro + ' | Insistió: ' + a.insistio + '</div>';
+          }
+          el('resAlertas').innerHTML = html;
+        })
+        .obtenerAlertasInternas(sesion);
+    }
+
+    function aplicarEstadoProceso() {
+      var nuevo = el('selEstadoProceso').value;
+      google.script.run
+        .withSuccessHandler(function (res) {
+          mostrarMsg('msgGlobal', res.msg);
+          if (res.ok) {
+            el('infoHeader').textContent = sesion.nombre + ' | ' + sesion.centro + ' (' + res.estadoProceso + ')';
+          }
+        })
+        .cambiarEstadoProceso(sesion, nuevo);
+    }
+
+    function cargarTotalizacion() {
+      el('resTotalizacion').textContent = 'Calculando...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            el('resTotalizacion').textContent = (res && res.msg) ? res.msg : 'Error.';
+            return;
+          }
+          var html = '<div class="fila-info"><strong>Total votos válidos:</strong> ' + res.totalValidos + '</div>';
+          for (var p in res.totales) {
+            var cant = res.totales[p];
+            var pct = res.totalValidos ? Math.round((cant * 1000) / res.totalValidos) / 10 : 0;
+            html += '<div class="fila-info">' + p + ': <strong>' + cant + '</strong> (' + pct + '%)</div>';
+          }
+          el('resTotalizacion').innerHTML = html;
+        })
+        .obtenerTotalizacion(sesion);
+    }
+  </script>
+</body>
+</html>
